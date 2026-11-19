@@ -20,12 +20,24 @@ import { PageHeader } from "@/components/school/app-shell";
 import { Kpi, Panel } from "@/components/school/kpi";
 import { PercentPill } from "@/components/school/status";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { attendancePercent, isAtRisk, STATUS_META, STATUS_ORDER } from "@/lib/school/attendance";
 import { addDays, formatShort, startOfWeek } from "@/lib/school/dates";
 import type { Actor } from "@/lib/school/permissions";
 import { CLASSES, SCHEDULE, STUDENTS, SUBJECTS, TERM, byId } from "@/lib/school/seed";
-import { countsByKey, countsByStudent, lessonsIn, sumCounts, type Period } from "@/lib/school/stats";
+import {
+  countsByKey,
+  countsByStudent,
+  lessonsIn,
+  sumCounts,
+  type Period,
+} from "@/lib/school/stats";
 import { TODAY, useSchoolState } from "@/lib/school/store";
 import type { Lesson, StatusCounts } from "@/lib/school/types";
 import { cn } from "@/lib/utils";
@@ -34,9 +46,16 @@ export const Route = createFileRoute("/analytics")({
   head: () => ({
     meta: [
       { title: "Ведомости и аналитика — Школьный журнал посещаемости" },
-      { name: "description", content: "Сводные ведомости посещаемости, процент посещения и статистика прогулов по классам и ученикам." },
+      {
+        name: "description",
+        content:
+          "Сводные ведомости посещаемости, процент посещения и статистика прогулов по классам и ученикам.",
+      },
       { property: "og:title", content: "Сводные ведомости и аналитика посещаемости" },
-      { property: "og:description", content: "Процент посещаемости, прогулы по классам и ученикам, динамика по неделям." },
+      {
+        property: "og:description",
+        content: "Процент посещаемости, прогулы по классам и ученикам, динамика по неделям.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -57,21 +76,41 @@ const STATUS_COLOR: Record<string, string> = {
   absent: "var(--status-absent)",
 };
 
-function scope(actor: Actor): { classIds: string[]; lessonFilter: (l: Lesson) => boolean; studentIds?: string[]; title: string } {
+function scope(actor: Actor): {
+  classIds: string[];
+  lessonFilter: (l: Lesson) => boolean;
+  studentIds?: string[];
+  title: string;
+} {
   switch (actor.role) {
     case "admin":
       return { classIds: CLASSES.map((c) => c.id), lessonFilter: () => true, title: "вся школа" };
     case "classTeacher": {
       const cid = byId.teacher(actor.personId).homeroomClassId!;
-      return { classIds: [cid], lessonFilter: (l) => l.classId === cid, title: `класс ${byId.klass(cid).name}` };
+      return {
+        classIds: [cid],
+        lessonFilter: (l) => l.classId === cid,
+        title: `класс ${byId.klass(cid).name}`,
+      };
     }
     case "teacher": {
-      const cids = [...new Set(SCHEDULE.filter((s) => s.teacherId === actor.personId).map((s) => s.classId))];
-      return { classIds: cids, lessonFilter: (l) => l.teacherId === actor.personId, title: "мои уроки" };
+      const cids = [
+        ...new Set(SCHEDULE.filter((s) => s.teacherId === actor.personId).map((s) => s.classId)),
+      ];
+      return {
+        classIds: cids,
+        lessonFilter: (l) => l.teacherId === actor.personId,
+        title: "мои уроки",
+      };
     }
     default: {
       const st = byId.student(actor.personId);
-      return { classIds: [st.classId], lessonFilter: (l) => l.classId === st.classId, studentIds: [st.id], title: st.fullName };
+      return {
+        classIds: [st.classId],
+        lessonFilter: (l) => l.classId === st.classId,
+        studentIds: [st.id],
+        title: st.fullName,
+      };
     }
   }
 }
@@ -86,10 +125,14 @@ function AnalyticsPage() {
   const [classFilter, setClassFilter] = useState("all");
   const [sort, setSort] = useState<SortKey>("pct");
   const classId = classFilter !== "all" && sc.classIds.includes(classFilter) ? classFilter : "all";
-  const period = PERIODS[periodKey].period;
+  const currentPeriod = PERIODS[periodKey] ?? PERIODS["term"]!;
+  const period = currentPeriod.period;
 
   const d = useMemo(() => {
-    const lessons = lessonsIn(period, (l) => sc.lessonFilter(l) && (classId === "all" || l.classId === classId));
+    const lessons = lessonsIn(
+      period,
+      (l) => sc.lessonFilter(l) && (classId === "all" || l.classId === classId),
+    );
     const byStudent = countsByStudent(state, lessons, sc.studentIds);
     const total = sumCounts(byStudent.values());
     const byClass = countsByKey(state, lessons, (l) => l.classId, sc.studentIds);
@@ -120,14 +163,38 @@ function AnalyticsPage() {
     name: barSource === d.byClass ? byId.klass(k).name : byId.subject(k).short,
     pct: attendancePercent(c),
   }));
-  const pieData = STATUS_ORDER.map((s) => ({ name: STATUS_META[s].label, key: s, value: d.total[s] })).filter((x) => x.value);
+  const pieData = STATUS_ORDER.map((s) => ({
+    name: STATUS_META[s].label,
+    key: s,
+    value: d.total[s],
+  })).filter((x) => x.value);
 
   function exportCsv() {
-    const header = ["Ученик", "Класс", "Присутствовал", "Опоздал", "Уважит. причина", "Прогул", "Всего уроков", "% посещаемости"];
+    const header = [
+      "Ученик",
+      "Класс",
+      "Присутствовал",
+      "Опоздал",
+      "Уважит. причина",
+      "Прогул",
+      "Всего уроков",
+      "% посещаемости",
+    ];
     const lines = rows.map(({ s, c }) =>
-      [s.fullName, byId.klass(s.classId).name, c.present, c.late, c.excused, c.absent, c.total, attendancePercent(c)].join(";"),
+      [
+        s.fullName,
+        byId.klass(s.classId).name,
+        c.present,
+        c.late,
+        c.excused,
+        c.absent,
+        c.total,
+        attendancePercent(c),
+      ].join(";"),
     );
-    const blob = new Blob(["\uFEFF" + [header.join(";"), ...lines].join("\n")], { type: "text/csv;charset=utf-8" });
+    const blob = new Blob(["\uFEFF" + [header.join(";"), ...lines].join("\n")], {
+      type: "text/csv;charset=utf-8",
+    });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = `vedomost-${periodKey}-${classId}.csv`;
@@ -139,7 +206,10 @@ function AnalyticsPage() {
     <button
       type="button"
       onClick={() => setSort(k)}
-      className={cn("inline-flex items-center gap-1 hover:text-foreground", sort === k && "text-foreground")}
+      className={cn(
+        "inline-flex items-center gap-1 hover:text-foreground",
+        sort === k && "text-foreground",
+      )}
     >
       {children}
       <ArrowDownUp className="size-3" />
@@ -151,7 +221,7 @@ function AnalyticsPage() {
       <PageHeader
         eyebrow="Аналитика"
         title="Сводная ведомость посещаемости"
-        description={`Область просмотра: ${sc.title}. ${PERIODS[periodKey].label.toLowerCase()}.`}
+        description={`Область просмотра: ${sc.title}. ${currentPeriod.label.toLowerCase()}.`}
         actions={
           <>
             <Button variant="outline" size="sm" onClick={exportCsv}>
@@ -194,7 +264,12 @@ function AnalyticsPage() {
       </div>
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        <Kpi label="Посещаемость" value={`${attendancePercent(d.total).toFixed(1)}%`} tone="good" hint={`${d.total.total} отметок`} />
+        <Kpi
+          label="Посещаемость"
+          value={`${attendancePercent(d.total).toFixed(1)}%`}
+          tone="good"
+          hint={`${d.total.total} отметок`}
+        />
         <Kpi label="Прогулы" value={d.total.absent} tone="bad" hint="без уважительной причины" />
         <Kpi label="По справке" value={d.total.excused} tone="info" />
         <Kpi label="Опоздания" value={d.total.late} tone="warn" />
@@ -213,12 +288,28 @@ function AnalyticsPage() {
               <LineChart data={weekData} margin={{ left: -16, right: 8, top: 8 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                 <XAxis dataKey="week" tick={{ fontSize: 11 }} stroke="var(--muted-foreground)" />
-                <YAxis domain={[70, 100]} tick={{ fontSize: 11 }} stroke="var(--muted-foreground)" />
-                <Tooltip
-                  contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8 }}
-                  formatter={(v: number, n: string) => (n === "pct" ? [`${v}%`, "Посещаемость"] : [v, "Прогулы"])}
+                <YAxis
+                  domain={[70, 100]}
+                  tick={{ fontSize: 11 }}
+                  stroke="var(--muted-foreground)"
                 />
-                <Line type="monotone" dataKey="pct" stroke="var(--chart-1)" strokeWidth={2.5} dot={{ r: 3 }} />
+                <Tooltip
+                  contentStyle={{
+                    background: "var(--popover)",
+                    border: "1px solid var(--border)",
+                    borderRadius: 8,
+                  }}
+                  formatter={(v: number, n: string) =>
+                    n === "pct" ? [`${v}%`, "Посещаемость"] : [v, "Прогулы"]
+                  }
+                />
+                <Line
+                  type="monotone"
+                  dataKey="pct"
+                  stroke="var(--chart-1)"
+                  strokeWidth={2.5}
+                  dot={{ r: 3 }}
+                />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -227,12 +318,25 @@ function AnalyticsPage() {
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
-                <Pie data={pieData} dataKey="value" nameKey="name" innerRadius={50} outerRadius={85} paddingAngle={2}>
+                <Pie
+                  data={pieData}
+                  dataKey="value"
+                  nameKey="name"
+                  innerRadius={50}
+                  outerRadius={85}
+                  paddingAngle={2}
+                >
                   {pieData.map((p) => (
                     <Cell key={p.key} fill={STATUS_COLOR[p.key]} />
                   ))}
                 </Pie>
-                <Tooltip contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8 }} />
+                <Tooltip
+                  contentStyle={{
+                    background: "var(--popover)",
+                    border: "1px solid var(--border)",
+                    borderRadius: 8,
+                  }}
+                />
               </PieChart>
             </ResponsiveContainer>
           </div>
@@ -246,10 +350,18 @@ function AnalyticsPage() {
               <BarChart data={barData} margin={{ left: -16, right: 8, top: 8 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
                 <XAxis dataKey="name" tick={{ fontSize: 11 }} stroke="var(--muted-foreground)" />
-                <YAxis domain={[60, 100]} tick={{ fontSize: 11 }} stroke="var(--muted-foreground)" />
+                <YAxis
+                  domain={[60, 100]}
+                  tick={{ fontSize: 11 }}
+                  stroke="var(--muted-foreground)"
+                />
                 <Tooltip
                   cursor={{ fill: "var(--muted)" }}
-                  contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8 }}
+                  contentStyle={{
+                    background: "var(--popover)",
+                    border: "1px solid var(--border)",
+                    borderRadius: 8,
+                  }}
                   formatter={(v: number) => [`${v}%`, "Посещаемость"]}
                 />
                 <Bar dataKey="pct" fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
@@ -261,7 +373,10 @@ function AnalyticsPage() {
 
       {actor.role === "admin" && classId === "all" && <Heatmap matrix={d.matrix} />}
 
-      <Panel title="Ведомость по ученикам" description="Нажмите на заголовок столбца для сортировки">
+      <Panel
+        title="Ведомость по ученикам"
+        description="Нажмите на заголовок столбца для сортировки"
+      >
         <div className="-mx-5 -mb-5 overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="border-b bg-secondary/50 text-xs text-muted-foreground">
@@ -288,7 +403,13 @@ function AnalyticsPage() {
             </thead>
             <tbody>
               {rows.map(({ id, s, c }) => (
-                <tr key={id} className={cn("border-b last:border-0", isAtRisk(c) && "bg-status-absent-soft/50")}>
+                <tr
+                  key={id}
+                  className={cn(
+                    "border-b last:border-0",
+                    isAtRisk(c) && "bg-status-absent-soft/50",
+                  )}
+                >
                   <td className="px-5 py-2">{s.fullName}</td>
                   <td className="px-3 text-muted-foreground">{byId.klass(s.classId).name}</td>
                   <td className="px-3 text-right font-mono">{c.present}</td>
@@ -306,7 +427,8 @@ function AnalyticsPage() {
         </div>
       </Panel>
       <p className="mt-3 text-xs text-muted-foreground">
-        Процент посещаемости = (присутствовал + опоздал) / все отмеченные уроки. Учеников в базе: {STUDENTS.length}.
+        Процент посещаемости = (присутствовал + опоздал) / все отмеченные уроки. Учеников в базе:{" "}
+        {STUDENTS.length}.
       </p>
     </>
   );
@@ -314,7 +436,11 @@ function AnalyticsPage() {
 
 function Heatmap({ matrix }: { matrix: Map<string, StatusCounts> }) {
   return (
-    <Panel title="Матрица «класс × предмет»" description="Где чаще всего пропускают уроки" className="mb-6">
+    <Panel
+      title="Матрица «класс × предмет»"
+      description="Где чаще всего пропускают уроки"
+      className="mb-6"
+    >
       <div className="overflow-x-auto">
         <table className="text-xs">
           <thead>
@@ -344,7 +470,12 @@ function Heatmap({ matrix }: { matrix: Map<string, StatusCounts> }) {
                           : "bg-status-present-soft text-status-present";
                   return (
                     <td key={s.id} className="p-0.5">
-                      <div className={cn("grid h-9 w-14 place-items-center rounded font-mono font-semibold", tone)}>
+                      <div
+                        className={cn(
+                          "grid h-9 w-14 place-items-center rounded font-mono font-semibold",
+                          tone,
+                        )}
+                      >
                         {p === null ? "—" : `${Math.round(p)}`}
                       </div>
                     </td>

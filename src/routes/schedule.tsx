@@ -1,5 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { CalendarPlus, ChevronLeft, ChevronRight, Copy, Download, ExternalLink, RefreshCw } from "lucide-react";
+import {
+  CalendarPlus,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Download,
+  ExternalLink,
+  RefreshCw,
+} from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -8,9 +16,24 @@ import { Panel } from "@/components/school/kpi";
 import { STATUS_DOT, StatusBadge } from "@/components/school/status";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { buildIcs, googleCalendarUrl, slotsForCalendarId } from "@/lib/school/calendar";
-import { MONTHS, WEEKDAYS, WEEKDAYS_SHORT, addDays, formatLong, startOfWeek, toIso, weekdayOf } from "@/lib/school/dates";
+import {
+  MONTHS,
+  WEEKDAYS,
+  WEEKDAYS_SHORT,
+  addDays,
+  formatLong,
+  startOfWeek,
+  toIso,
+  weekdayOf,
+} from "@/lib/school/dates";
 import { isSchoolDay, lessonsOnDate } from "@/lib/school/lessons";
 import type { Actor } from "@/lib/school/permissions";
 import { BELLS, CLASSES, TEACHERS, byId } from "@/lib/school/seed";
@@ -21,9 +44,16 @@ export const Route = createFileRoute("/schedule")({
   head: () => ({
     meta: [
       { title: "Расписание и календарь — Школьный журнал посещаемости" },
-      { name: "description", content: "Недельное расписание уроков, календарь занятий и синхронизация с Google Calendar." },
+      {
+        name: "description",
+        content:
+          "Недельное расписание уроков, календарь занятий и синхронизация с Google Calendar.",
+      },
       { property: "og:title", content: "Расписание уроков и синхронизация с Google Calendar" },
-      { property: "og:description", content: "Сетка уроков по классам, календарь и подписка iCal для Google Calendar." },
+      {
+        property: "og:description",
+        content: "Сетка уроков по классам, календарь и подписка iCal для Google Calendar.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -36,9 +66,9 @@ function defaultCalendarId(actor: Actor): string {
     case "teacher":
       return actor.personId;
     case "classTeacher":
-      return byId.teacher(actor.personId).homeroomClassId!;
+      return byId.teacher(actor.personId).homeroomClassId ?? "7a";
     case "admin":
-      return CLASSES[0].id;
+      return CLASSES[0]?.id ?? "7a";
     default:
       return byId.student(actor.personId).classId;
   }
@@ -71,7 +101,9 @@ function SchedulePage() {
   const googleSubscribe = `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(subscribeUrl.replace(/^https?:/, "webcal:"))}`;
 
   function download() {
-    const blob = new Blob([buildIcs(found.slots, found.name)], { type: "text/calendar;charset=utf-8" });
+    const blob = new Blob([buildIcs(found.slots, found.name)], {
+      type: "text/calendar;charset=utf-8",
+    });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = `raspisanie-${calendarId}.ics`;
@@ -81,7 +113,9 @@ function SchedulePage() {
   }
 
   function shiftMonth(n: number) {
-    const [y, m] = monthStart.split("-").map(Number);
+    const parts = monthStart.split("-").map(Number);
+    const y = parts[0] ?? 2026;
+    const m = parts[1] ?? 1;
     setMonthStart(toIso(new Date(y, m - 1 + n, 1)));
   }
 
@@ -118,11 +152,16 @@ function SchedulePage() {
         <table className="w-full min-w-[760px] border-collapse text-sm">
           <thead>
             <tr className="border-b bg-secondary/60">
-              <th className="w-24 px-3 py-2 text-left text-xs font-medium text-muted-foreground">Урок</th>
+              <th className="w-24 px-3 py-2 text-left text-xs font-medium text-muted-foreground">
+                Урок
+              </th>
               {[1, 2, 3, 4, 5].map((wd) => (
                 <th
                   key={wd}
-                  className={cn("border-l px-3 py-2 text-left font-medium", weekdayOf(TODAY) === wd && "bg-accent/60")}
+                  className={cn(
+                    "border-l px-3 py-2 text-left font-medium",
+                    weekdayOf(TODAY) === wd && "bg-accent/60",
+                  )}
                 >
                   {WEEKDAYS[wd - 1]}
                 </th>
@@ -135,20 +174,32 @@ function SchedulePage() {
                 <td className="px-3 py-2 align-top">
                   <div className="font-display text-lg font-semibold">{p}</div>
                   <div className="font-mono text-[11px] text-muted-foreground">
-                    {BELLS[p].start}–{BELLS[p].end}
+                    {BELLS[p]?.start}–{BELLS[p]?.end}
                   </div>
                 </td>
                 {[1, 2, 3, 4, 5].map((wd) => {
                   const slot = found.slots.find((s) => s.weekday === wd && s.period === p);
                   return (
-                    <td key={wd} className={cn("border-l p-1.5 align-top", weekdayOf(TODAY) === wd && "bg-accent/15")}>
+                    <td
+                      key={wd}
+                      className={cn(
+                        "border-l p-1.5 align-top",
+                        weekdayOf(TODAY) === wd && "bg-accent/15",
+                      )}
+                    >
                       {slot && (
                         <div className="group relative rounded-md border border-l-4 border-l-primary bg-background px-2.5 py-1.5">
-                          <div className="font-medium leading-tight">{byId.subject(slot.subjectId).name}</div>
+                          <div className="font-medium leading-tight">
+                            {byId.subject(slot.subjectId).name}
+                          </div>
                           <div className="mt-0.5 text-[11px] text-muted-foreground">
                             {calendarId.startsWith("t-")
                               ? byId.klass(slot.classId).name
-                              : byId.teacher(slot.teacherId).fullName.split(" ").slice(0, 1).join("")}{" "}
+                              : byId
+                                  .teacher(slot.teacherId)
+                                  .fullName.split(" ")
+                                  .slice(0, 1)
+                                  .join("")}{" "}
                             · {slot.room}
                           </div>
                           <a
@@ -177,10 +228,20 @@ function SchedulePage() {
           title={`Календарь уроков · ${MONTHS[monthIdx]} ${monthStart.slice(0, 4)}`}
           right={
             <div className="flex gap-1">
-              <Button size="icon" variant="outline" onClick={() => shiftMonth(-1)} aria-label="Предыдущий месяц">
+              <Button
+                size="icon"
+                variant="outline"
+                onClick={() => shiftMonth(-1)}
+                aria-label="Предыдущий месяц"
+              >
                 <ChevronLeft className="size-4" />
               </Button>
-              <Button size="icon" variant="outline" onClick={() => shiftMonth(1)} aria-label="Следующий месяц">
+              <Button
+                size="icon"
+                variant="outline"
+                onClick={() => shiftMonth(1)}
+                aria-label="Следующий месяц"
+              >
                 <ChevronRight className="size-4" />
               </Button>
             </div>
@@ -198,7 +259,9 @@ function SchedulePage() {
               const inMonth = Number(d.slice(5, 7)) - 1 === monthIdx;
               const school = isSchoolDay(d);
               const lessons = school ? lessonsOnDate(d, filter) : [];
-              const statuses = childId ? lessons.map((l) => getStatus(state, l, childId)).filter(Boolean) : [];
+              const statuses = childId
+                ? lessons.map((l) => getStatus(state, l, childId)).filter(Boolean)
+                : [];
               return (
                 <button
                   key={d}
@@ -212,8 +275,12 @@ function SchedulePage() {
                     d === TODAY && "border-primary",
                   )}
                 >
-                  <span className={cn("font-mono font-semibold", d === TODAY && "text-primary")}>{Number(d.slice(8))}</span>
-                  {lessons.length > 0 && <span className="text-[10px] text-muted-foreground">{lessons.length} ур.</span>}
+                  <span className={cn("font-mono font-semibold", d === TODAY && "text-primary")}>
+                    {Number(d.slice(8))}
+                  </span>
+                  {lessons.length > 0 && (
+                    <span className="text-[10px] text-muted-foreground">{lessons.length} ур.</span>
+                  )}
                   {statuses.length > 0 && (
                     <span className="mt-auto flex flex-wrap gap-0.5">
                       {statuses.map((s, i) => (
@@ -234,7 +301,7 @@ function SchedulePage() {
                   return (
                     <li key={l.id} className="flex flex-wrap items-center gap-3 py-2">
                       <span className="w-24 font-mono text-xs text-muted-foreground">
-                        {BELLS[l.period].start}–{BELLS[l.period].end}
+                        {BELLS[l.period]?.start}–{BELLS[l.period]?.end}
                       </span>
                       <span className="flex-1">
                         {byId.subject(l.subjectId).name}{" "}
@@ -260,10 +327,16 @@ function SchedulePage() {
                 <RefreshCw className="size-4 text-primary" /> 1. Подписка (автообновление)
               </div>
               <p className="mb-2 text-muted-foreground">
-                Google Календарь сам подтягивает изменения расписания по ссылке iCal примерно раз в несколько часов.
+                Google Календарь сам подтягивает изменения расписания по ссылке iCal примерно раз в
+                несколько часов.
               </p>
               <div className="flex gap-2">
-                <Input readOnly value={subscribeUrl} className="font-mono text-xs" aria-label="Ссылка подписки" />
+                <Input
+                  readOnly
+                  value={subscribeUrl}
+                  className="font-mono text-xs"
+                  aria-label="Ссылка подписки"
+                />
                 <Button
                   size="icon"
                   variant="outline"
@@ -282,8 +355,8 @@ function SchedulePage() {
                 </a>
               </Button>
               <p className="mt-2 text-xs text-muted-foreground">
-                Вручную: Google Календарь → «Другие календари» → «+» → «Добавить по URL». Подписка работает с
-                опубликованного адреса приложения.
+                Вручную: Google Календарь → «Другие календари» → «+» → «Добавить по URL». Подписка
+                работает с опубликованного адреса приложения.
               </p>
             </li>
             <li>
@@ -302,8 +375,8 @@ function SchedulePage() {
                 <CalendarPlus className="size-4 text-primary" /> 3. По одному уроку
               </div>
               <p className="text-muted-foreground">
-                Нажмите значок <CalendarPlus className="inline size-3.5" /> на любом уроке в сетке — откроется Google
-                Календарь с готовым повторяющимся событием.
+                Нажмите значок <CalendarPlus className="inline size-3.5" /> на любом уроке в сетке —
+                откроется Google Календарь с готовым повторяющимся событием.
               </p>
             </li>
           </ol>

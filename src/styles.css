@@ -215,14 +215,31 @@
   box-shadow: var(--shadow-paper);
 }
 
-.code-kw { color: var(--code-keyword); }
-.code-type { color: var(--code-type); }
-.code-str { color: var(--code-string); }
-.code-com { color: var(--code-comment); font-style: italic; }
-.code-attr { color: var(--code-attr); }
-.code-num { color: var(--code-number); }
+.code-kw {
+  color: var(--code-keyword);
+}
+.code-type {
+  color: var(--code-type);
+}
+.code-str {
+  color: var(--code-string);
+}
+.code-com {
+  color: var(--code-comment);
+  font-style: italic;
+}
+.code-attr {
+  color: var(--code-attr);
+}
+.code-num {
+  color: var(--code-number);
+}
 
 @media print {
-  .no-print { display: none !important; }
-  body { background: white; }
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: white;
+  }
 }

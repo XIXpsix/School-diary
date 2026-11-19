@@ -11,8 +11,11 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AnalyticsRouteImport } from './routes/analytics'
+import { Route as CsharpRouteImport } from './routes/csharp'
 import { Route as JournalRouteImport } from './routes/journal'
 import { Route as ScheduleRouteImport } from './routes/schedule'
+import { Route as SrsRouteImport } from './routes/srs'
+import { Route as UseCasesRouteImport } from './routes/use-cases'
 import { Route as ApiPublicCalendarIdRouteImport } from './routes/api/public/calendar.$id'
 
 const IndexRoute = IndexRouteImport.update({
@@ -25,6 +28,11 @@ const AnalyticsRoute = AnalyticsRouteImport.update({
   path: '/analytics',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CsharpRoute = CsharpRouteImport.update({
+  id: '/csharp',
+  path: '/csharp',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const JournalRoute = JournalRouteImport.update({
   id: '/journal',
   path: '/journal',
@@ -33,6 +41,16 @@ const JournalRoute = JournalRouteImport.update({
 const ScheduleRoute = ScheduleRouteImport.update({
   id: '/schedule',
   path: '/schedule',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SrsRoute = SrsRouteImport.update({
+  id: '/srs',
+  path: '/srs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UseCasesRoute = UseCasesRouteImport.update({
+  id: '/use-cases',
+  path: '/use-cases',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicCalendarIdRoute = ApiPublicCalendarIdRouteImport.update({
@@ -44,45 +62,75 @@ const ApiPublicCalendarIdRoute = ApiPublicCalendarIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/analytics': typeof AnalyticsRoute
+  '/csharp': typeof CsharpRoute
   '/journal': typeof JournalRoute
   '/schedule': typeof ScheduleRoute
+  '/srs': typeof SrsRoute
+  '/use-cases': typeof UseCasesRoute
   '/api/public/calendar/$id': typeof ApiPublicCalendarIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/analytics': typeof AnalyticsRoute
+  '/csharp': typeof CsharpRoute
   '/journal': typeof JournalRoute
   '/schedule': typeof ScheduleRoute
+  '/srs': typeof SrsRoute
+  '/use-cases': typeof UseCasesRoute
   '/api/public/calendar/$id': typeof ApiPublicCalendarIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/analytics': typeof AnalyticsRoute
+  '/csharp': typeof CsharpRoute
   '/journal': typeof JournalRoute
   '/schedule': typeof ScheduleRoute
+  '/srs': typeof SrsRoute
+  '/use-cases': typeof UseCasesRoute
   '/api/public/calendar/$id': typeof ApiPublicCalendarIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/analytics' | '/journal' | '/schedule' | '/api/public/calendar/$id'
+    | '/'
+    | '/analytics'
+    | '/csharp'
+    | '/journal'
+    | '/schedule'
+    | '/srs'
+    | '/use-cases'
+    | '/api/public/calendar/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/analytics' | '/journal' | '/schedule' | '/api/public/calendar/$id'
+  to:
+    | '/'
+    | '/analytics'
+    | '/csharp'
+    | '/journal'
+    | '/schedule'
+    | '/srs'
+    | '/use-cases'
+    | '/api/public/calendar/$id'
   id:
     | '__root__'
     | '/'
     | '/analytics'
+    | '/csharp'
     | '/journal'
     | '/schedule'
+    | '/srs'
+    | '/use-cases'
     | '/api/public/calendar/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AnalyticsRoute: typeof AnalyticsRoute
+  CsharpRoute: typeof CsharpRoute
   JournalRoute: typeof JournalRoute
   ScheduleRoute: typeof ScheduleRoute
+  SrsRoute: typeof SrsRoute
+  UseCasesRoute: typeof UseCasesRoute
   ApiPublicCalendarIdRoute: typeof ApiPublicCalendarIdRoute
 }
 
@@ -102,6 +150,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AnalyticsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/csharp': {
+      id: '/csharp'
+      path: '/csharp'
+      fullPath: '/csharp'
+      preLoaderRoute: typeof CsharpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/journal': {
       id: '/journal'
       path: '/journal'
@@ -114,6 +169,20 @@ declare module '@tanstack/react-router' {
       path: '/schedule'
       fullPath: '/schedule'
       preLoaderRoute: typeof ScheduleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/srs': {
+      id: '/srs'
+      path: '/srs'
+      fullPath: '/srs'
+      preLoaderRoute: typeof SrsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/use-cases': {
+      id: '/use-cases'
+      path: '/use-cases'
+      fullPath: '/use-cases'
+      preLoaderRoute: typeof UseCasesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/calendar/$id': {
@@ -129,8 +198,11 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AnalyticsRoute: AnalyticsRoute,
+  CsharpRoute: CsharpRoute,
   JournalRoute: JournalRoute,
   ScheduleRoute: ScheduleRoute,
+  SrsRoute: SrsRoute,
+  UseCasesRoute: UseCasesRoute,
   ApiPublicCalendarIdRoute: ApiPublicCalendarIdRoute,
 }
 export const routeTree = rootRouteImport

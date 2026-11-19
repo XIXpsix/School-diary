@@ -1,4 +1,9 @@
-import { STATUS_META, STATUS_ORDER, attendancePercent, RISK_THRESHOLD } from "@/lib/school/attendance";
+import {
+  STATUS_META,
+  STATUS_ORDER,
+  attendancePercent,
+  RISK_THRESHOLD,
+} from "@/lib/school/attendance";
 import type { AttendanceStatus, StatusCounts } from "@/lib/school/types";
 import { cn } from "@/lib/utils";
 
@@ -16,7 +21,13 @@ export const STATUS_DOT: Record<AttendanceStatus, string> = {
   late: "bg-status-late",
 };
 
-export function StatusBadge({ status, className }: { status: AttendanceStatus; className?: string }) {
+export function StatusBadge({
+  status,
+  className,
+}: {
+  status: AttendanceStatus;
+  className?: string;
+}) {
   return (
     <span
       className={cn(
@@ -73,7 +84,11 @@ export function StatusBar({ counts, className }: { counts: StatusCounts; classNa
   return (
     <div className={cn("flex h-2 overflow-hidden rounded-full bg-muted", className)}>
       {STATUS_ORDER.map((s) => (
-        <div key={s} className={STATUS_DOT[s]} style={{ width: `${(counts[s] / counts.total) * 100}%` }} />
+        <div
+          key={s}
+          className={STATUS_DOT[s]}
+          style={{ width: `${(counts[s] / counts.total) * 100}%` }}
+        />
       ))}
     </div>
   );

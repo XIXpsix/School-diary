@@ -7,7 +7,11 @@ export const TERM = { start: "2026-09-01", end: "2026-12-25" };
 
 /** Каникулы — уроков нет. */
 export const HOLIDAYS: string[] = [
-  "2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-06",
+  "2026-11-02",
+  "2026-11-03",
+  "2026-11-04",
+  "2026-11-05",
+  "2026-11-06",
 ];
 
 export const BELLS: Record<number, { start: string; end: string }> = {
@@ -36,16 +40,35 @@ export const SUBJECTS: Subject[] = [
 ];
 
 export const TEACHERS: Teacher[] = [
-  { id: "t-ivanova", fullName: "Иванова Мария Петровна", subjectIds: ["math"], homeroomClassId: "7b" },
-  { id: "t-smirnov", fullName: "Смирнов Алексей Игоревич", subjectIds: ["rus", "lit"], homeroomClassId: "9v" },
-  { id: "t-kuznetsova", fullName: "Кузнецова Ольга Викторовна", subjectIds: ["hist"], homeroomClassId: "5a" },
+  {
+    id: "t-ivanova",
+    fullName: "Иванова Мария Петровна",
+    subjectIds: ["math"],
+    homeroomClassId: "7b",
+  },
+  {
+    id: "t-smirnov",
+    fullName: "Смирнов Алексей Игоревич",
+    subjectIds: ["rus", "lit"],
+    homeroomClassId: "9v",
+  },
+  {
+    id: "t-kuznetsova",
+    fullName: "Кузнецова Ольга Викторовна",
+    subjectIds: ["hist"],
+    homeroomClassId: "5a",
+  },
   { id: "t-petrov", fullName: "Петров Сергей Николаевич", subjectIds: ["phys", "inf"] },
   { id: "t-orlova", fullName: "Орлова Анна Дмитриевна", subjectIds: ["eng"] },
   { id: "t-volkov", fullName: "Волков Игорь Андреевич", subjectIds: ["pe"] },
   { id: "t-sokolova", fullName: "Соколова Елена Сергеевна", subjectIds: ["bio"] },
 ];
 
-export const ADMIN = { id: "admin", fullName: "Белова Наталья Ивановна", title: "Заместитель директора по УВР" };
+export const ADMIN = {
+  id: "admin",
+  fullName: "Белова Наталья Ивановна",
+  title: "Заместитель директора по УВР",
+};
 
 export const CLASSES: SchoolClass[] = [
   { id: "5a", name: "5 «А»", homeroomTeacherId: "t-kuznetsova" },
@@ -128,8 +151,15 @@ const GRID: Record<string, string[][]> = {
 };
 
 const ROOMS: Record<string, string> = {
-  math: "204", rus: "112", lit: "112", eng: "305", hist: "210",
-  phys: "301", bio: "215", pe: "Спортзал", inf: "Каб. 401",
+  math: "204",
+  rus: "112",
+  lit: "112",
+  eng: "305",
+  hist: "210",
+  phys: "301",
+  bio: "215",
+  pe: "Спортзал",
+  inf: "Каб. 401",
 };
 
 function teacherFor(subjectId: string): string {
@@ -147,7 +177,7 @@ export const SCHEDULE: ScheduleSlot[] = Object.entries(GRID).flatMap(([classId, 
       period: pi + 1,
       subjectId,
       teacherId: teacherFor(subjectId),
-      room: ROOMS[subjectId],
+      room: ROOMS[subjectId] ?? "101",
     })),
   ),
 );

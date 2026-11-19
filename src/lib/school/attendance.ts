@@ -6,7 +6,12 @@ export const STATUS_META: Record<
 > = {
   present: { label: "Присутствует", mark: "✓", hint: "П", className: "status-present" },
   absent: { label: "Отсутствует", mark: "Н", hint: "Н", className: "status-absent" },
-  excused: { label: "Уважительная причина / справка", mark: "У", hint: "У", className: "status-excused" },
+  excused: {
+    label: "Уважительная причина / справка",
+    mark: "У",
+    hint: "У",
+    className: "status-excused",
+  },
   late: { label: "Опоздание", mark: "О", hint: "О", className: "status-late" },
 };
 
@@ -16,7 +21,7 @@ export const STATUS_ORDER: AttendanceStatus[] = ["present", "absent", "late", "e
 export function nextStatus(current: AttendanceStatus | undefined): AttendanceStatus {
   if (!current) return "present";
   const i = STATUS_ORDER.indexOf(current);
-  return STATUS_ORDER[(i + 1) % STATUS_ORDER.length];
+  return STATUS_ORDER[(i + 1) % STATUS_ORDER.length] ?? "present";
 }
 
 export function emptyCounts(): StatusCounts {
@@ -69,8 +74,14 @@ function hash(str: string): number {
 
 /** «Профиль» ученика: у некоторых больше пропусков, чтобы аналитика была интересной. */
 const PROFILE: Record<string, number> = {
-  "5a-s3": 2.2, "5a-s9": 3.4, "7b-s7": 4, "7b-s3": 2, "7b-s11": 1.8,
-  "9v-s5": 3.6, "9v-s1": 2.4, "9v-s9": 2.8,
+  "5a-s3": 2.2,
+  "5a-s9": 3.4,
+  "7b-s7": 4,
+  "7b-s3": 2,
+  "7b-s11": 1.8,
+  "9v-s5": 3.6,
+  "9v-s1": 2.4,
+  "9v-s9": 2.8,
 };
 
 export function seededStatus(lesson: Lesson, studentId: string): AttendanceStatus {

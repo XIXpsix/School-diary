@@ -14,7 +14,11 @@ function stamp(date: string, time: string): string {
 }
 
 function esc(text: string): string {
-  return text.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
+  return text
+    .replace(/\\/g, "\\\\")
+    .replace(/;/g, "\\;")
+    .replace(/,/g, "\\,")
+    .replace(/\n/g, "\\n");
 }
 
 function fold(line: string): string {
@@ -51,7 +55,7 @@ export function buildIcs(slots: ScheduleSlot[], calendarName: string): string {
   ];
   for (const slot of slots) {
     const date = firstDateForWeekday(TERM.start, slot.weekday);
-    const bell = BELLS[slot.period];
+    const bell = BELLS[slot.period] ?? { start: "08:30", end: "09:15" };
     const exdates = HOLIDAYS.filter((h) => weekdayOf(h) === slot.weekday).map((h) =>
       stamp(h, bell.start),
     );
@@ -76,7 +80,7 @@ export function buildIcs(slots: ScheduleSlot[], calendarName: string): string {
 /** Ссылка «Добавить в Google Календарь» для повторяющегося урока. */
 export function googleCalendarUrl(slot: ScheduleSlot, fromDate?: string): string {
   const date = fromDate ?? firstDateForWeekday(TERM.start, slot.weekday);
-  const bell = BELLS[slot.period];
+  const bell = BELLS[slot.period] ?? { start: "08:30", end: "09:15" };
   const params = new URLSearchParams({
     action: "TEMPLATE",
     text: `${slot.period}. ${slotTitle(slot)}`,

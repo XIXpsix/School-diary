@@ -13,7 +13,13 @@ import {
 import { useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { ROLE_META } from "@/lib/school/permissions";
 import { ADMIN, SCHOOL_NAME, STUDENTS, TEACHERS, byId } from "@/lib/school/seed";
@@ -69,11 +75,14 @@ function personOptions(role: Role): Array<{ id: string; label: string }> {
         label: `${s.parentName} → ${s.fullName} (${byId.klass(s.classId).name})`,
       }));
     case "student":
-      return STUDENTS.map((s) => ({ id: s.id, label: `${s.fullName} · ${byId.klass(s.classId).name}` }));
+      return STUDENTS.map((s) => ({
+        id: s.id,
+        label: `${s.fullName} · ${byId.klass(s.classId).name}`,
+      }));
   }
 }
 
-function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
+function NavLinks({ onNavigate }: { onNavigate?: (() => void) | undefined }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   return (
     <nav className="flex flex-col gap-6">
@@ -154,7 +163,9 @@ function RoleSwitcher() {
       </span>
       <Select
         value={actor.role}
-        onValueChange={(v) => actions.setActor({ role: v as Role, personId: DEFAULT_PERSON[v as Role] })}
+        onValueChange={(v) =>
+          actions.setActor({ role: v as Role, personId: DEFAULT_PERSON[v as Role] })
+        }
       >
         <SelectTrigger className="h-9 w-[210px] bg-card" aria-label="Роль">
           <SelectValue />
@@ -167,8 +178,14 @@ function RoleSwitcher() {
           ))}
         </SelectContent>
       </Select>
-      <Select value={actor.personId} onValueChange={(v) => actions.setActor({ ...actor, personId: v })}>
-        <SelectTrigger className="h-9 min-w-0 max-w-full flex-1 bg-card sm:max-w-[380px]" aria-label="Пользователь">
+      <Select
+        value={actor.personId}
+        onValueChange={(v) => actions.setActor({ ...actor, personId: v })}
+      >
+        <SelectTrigger
+          className="h-9 min-w-0 max-w-full flex-1 bg-card sm:max-w-[380px]"
+          aria-label="Пользователь"
+        >
           <SelectValue />
         </SelectTrigger>
         <SelectContent className="max-h-80">
@@ -226,10 +243,14 @@ export function PageHeader({
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-dashed pb-5">
       <div className="max-w-3xl">
         {eyebrow && (
-          <div className="mb-1 text-xs font-semibold uppercase tracking-[0.16em] text-primary">{eyebrow}</div>
+          <div className="mb-1 text-xs font-semibold uppercase tracking-[0.16em] text-primary">
+            {eyebrow}
+          </div>
         )}
         <h1 className="text-2xl font-semibold md:text-3xl">{title}</h1>
-        {description && <p className="mt-2 text-sm text-muted-foreground md:text-base">{description}</p>}
+        {description && (
+          <p className="mt-2 text-sm text-muted-foreground md:text-base">{description}</p>
+        )}
       </div>
       {right && <div className="no-print flex flex-wrap gap-2">{right}</div>}
     </div>

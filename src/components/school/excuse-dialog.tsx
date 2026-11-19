@@ -41,8 +41,8 @@ export function ExcuseDialog({
         <DialogHeader>
           <DialogTitle>Справка об уважительной причине</DialogTitle>
           <DialogDescription>
-            {byId.student(studentId).fullName}, {formatLong(date)}. Классный руководитель рассмотрит заявку и
-            заменит отметку «Н» на «У».
+            {byId.student(studentId).fullName}, {formatLong(date)}. Классный руководитель рассмотрит
+            заявку и заменит отметку «Н» на «У».
           </DialogDescription>
         </DialogHeader>
         <ul className="space-y-1 rounded-md border bg-muted/50 p-3 text-sm">
@@ -51,7 +51,9 @@ export function ExcuseDialog({
               <span>
                 {l.period}. {byId.subject(l.subjectId).name}
               </span>
-              <span className="font-mono text-xs text-muted-foreground">{BELLS[l.period].start}</span>
+              <span className="font-mono text-xs text-muted-foreground">
+                {BELLS[l.period]?.start}
+              </span>
             </li>
           ))}
         </ul>
@@ -64,13 +66,20 @@ export function ExcuseDialog({
             onChange={(e) => setReason(e.target.value)}
             placeholder="Например: болезнь, справка из поликлиники № 3"
           />
-          <p className="text-xs text-muted-foreground">Минимум 10 символов · {trimmed.length}/500</p>
+          <p className="text-xs text-muted-foreground">
+            Минимум 10 символов · {trimmed.length}/500
+          </p>
         </div>
         <DialogFooter>
           <Button
             disabled={trimmed.length < 10}
             onClick={() => {
-              actions.submitExcuse({ studentId, date, lessonIds: lessons.map((l) => l.id), reason: trimmed });
+              actions.submitExcuse({
+                studentId,
+                date,
+                lessonIds: lessons.map((l) => l.id),
+                reason: trimmed,
+              });
               toast.success("Справка отправлена классному руководителю");
               setReason("");
               setOpen(false);

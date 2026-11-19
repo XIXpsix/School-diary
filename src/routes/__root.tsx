@@ -81,10 +81,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Школьный журнал посещаемости" },
-      { name: "description", content: "Электронный журнал посещаемости школы: отметки, ведомости, расписание." },
+      {
+        name: "description",
+        content: "Электронный журнал посещаемости школы: отметки, ведомости, расписание.",
+      },
       { name: "author", content: "Лебедев Д. С." },
       { property: "og:title", content: "Школьный журнал посещаемости" },
-      { property: "og:description", content: "Электронный журнал посещаемости школы: отметки, ведомости, расписание." },
+      {
+        property: "og:description",
+        content: "Электронный журнал посещаемости школы: отметки, ведомости, расписание.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

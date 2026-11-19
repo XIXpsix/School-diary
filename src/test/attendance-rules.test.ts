@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { attendancePercent, countStatuses, isAtRisk, nextStatus, truancyCount } from "@/lib/school/attendance";
+import {
+  attendancePercent,
+  countStatuses,
+  isAtRisk,
+  nextStatus,
+  truancyCount,
+} from "@/lib/school/attendance";
 import { buildIcs, firstDateForWeekday } from "@/lib/school/calendar";
 import { canEditLesson, canSetStatus, canViewStudent } from "@/lib/school/permissions";
 import { lessonsOnDate } from "@/lib/school/lessons";
@@ -18,9 +24,25 @@ describe("Процент посещаемости", () => {
     expect(truancyCount(countStatuses(["absent", "absent", "excused", "late"]))).toBe(2);
   });
   it("группа риска — посещаемость ниже 85 %", () => {
-    const sixOfSeven = countStatuses(["present", "present", "present", "present", "present", "present", "absent"]);
+    const sixOfSeven = countStatuses([
+      "present",
+      "present",
+      "present",
+      "present",
+      "present",
+      "present",
+      "absent",
+    ]);
     expect(isAtRisk(sixOfSeven)).toBe(false); // 85.7 %
-    const fiveOfSix = countStatuses(["present", "present", "present", "present", "present", "absent", "absent"]);
+    const fiveOfSix = countStatuses([
+      "present",
+      "present",
+      "present",
+      "present",
+      "present",
+      "absent",
+      "absent",
+    ]);
     expect(isAtRisk(fiveOfSix)).toBe(true); // 71.4 %
   });
   it("быстрое выставление: цикл П → Н → О → У → П", () => {
@@ -34,18 +56,30 @@ describe("Процент посещаемости", () => {
 
 describe("Права ролей", () => {
   const today = "2026-11-19";
-  const mathLesson7b = lessonsOnDate(today).find((l) => l.classId === "7b" && l.subjectId === "math")!;
-  const bioLesson7b = lessonsOnDate(today).find((l) => l.classId === "7b" && l.subjectId === "bio")!;
+  const mathLesson7b = lessonsOnDate(today).find(
+    (l) => l.classId === "7b" && l.subjectId === "math",
+  )!;
+  const bioLesson7b = lessonsOnDate(today).find(
+    (l) => l.classId === "7b" && l.subjectId === "bio",
+  )!;
 
   it("учитель отмечает только свои уроки", () => {
-    expect(canEditLesson({ role: "teacher", personId: "t-ivanova" }, mathLesson7b, today)).toBe(true);
-    expect(canEditLesson({ role: "teacher", personId: "t-ivanova" }, bioLesson7b, today)).toBe(false);
+    expect(canEditLesson({ role: "teacher", personId: "t-ivanova" }, mathLesson7b, today)).toBe(
+      true,
+    );
+    expect(canEditLesson({ role: "teacher", personId: "t-ivanova" }, bioLesson7b, today)).toBe(
+      false,
+    );
   });
   it("будущие уроки отметить нельзя", () => {
-    expect(canEditLesson({ role: "admin", personId: "admin" }, mathLesson7b, "2026-11-18")).toBe(false);
+    expect(canEditLesson({ role: "admin", personId: "admin" }, mathLesson7b, "2026-11-18")).toBe(
+      false,
+    );
   });
   it("классный руководитель отмечает любые уроки своего класса", () => {
-    expect(canEditLesson({ role: "classTeacher", personId: "t-ivanova" }, bioLesson7b, today)).toBe(true);
+    expect(canEditLesson({ role: "classTeacher", personId: "t-ivanova" }, bioLesson7b, today)).toBe(
+      true,
+    );
   });
   it("родитель и ученик не редактируют отметки", () => {
     expect(canEditLesson({ role: "parent", personId: "7b-s1" }, mathLesson7b, today)).toBe(false);

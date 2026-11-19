@@ -29,4 +29,8 @@ dist-ssr
 *.ntvs*
 *.njsproj
 *.sln
-*.sw?
+# C# / .NET build outputs
+bin/
+obj/
+[Bb]in/
+[Oo]bj/

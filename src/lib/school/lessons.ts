@@ -27,7 +27,11 @@ export function lessonsOnDate(date: string, filter?: (s: ScheduleSlot) => boolea
     .map((s) => lessonFromSlot(s, date));
 }
 
-export function lessonsBetween(from: string, to: string, filter?: (s: ScheduleSlot) => boolean): Lesson[] {
+export function lessonsBetween(
+  from: string,
+  to: string,
+  filter?: (s: ScheduleSlot) => boolean,
+): Lesson[] {
   return daysBetween(from, to).flatMap((d) => lessonsOnDate(d, filter));
 }
 

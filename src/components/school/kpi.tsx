@@ -28,7 +28,9 @@ export function Kpi({
         {label}
         {icon}
       </div>
-      <div className={cn("mt-2 font-display text-3xl font-semibold tabular-nums", toneCls)}>{value}</div>
+      <div className={cn("mt-2 font-display text-3xl font-semibold tabular-nums", toneCls)}>
+        {value}
+      </div>
       {hint && <div className="mt-1 text-xs text-muted-foreground">{hint}</div>}
     </div>
   );
