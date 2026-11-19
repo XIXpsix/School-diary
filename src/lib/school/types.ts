@@ -68,3 +68,16 @@ export interface StatusCounts {
   absent: number;
   total: number;
 }
+
+export interface CustomUser {
+  id: string;
+  fullName: string;
+  email: string;
+  role: Role;
+  inviteCode: string;
+  isRegistered: boolean;
+  classId?: string | undefined;
+  subjectIds?: string[] | undefined;
+  studentId?: string | undefined;
+  createdAt: string;
+}

@@ -93,13 +93,17 @@ export function googleCalendarUrl(slot: ScheduleSlot, fromDate?: string): string
 }
 
 /** Слоты по идентификатору класса или учителя (для подписки). */
-export function slotsForCalendarId(id: string): { slots: ScheduleSlot[]; name: string } | null {
+export function slotsForCalendarId(
+  id: string,
+  customSlots?: ScheduleSlot[],
+): { slots: ScheduleSlot[]; name: string } | null {
+  const allSlots = customSlots ?? SCHEDULE;
   if (id.startsWith("t-")) {
     const t = byId.teacher(id);
     if (!t) return null;
-    return { slots: SCHEDULE.filter((s) => s.teacherId === id), name: `Уроки: ${t.fullName}` };
+    return { slots: allSlots.filter((s) => s.teacherId === id), name: `Уроки: ${t.fullName}` };
   }
   const k = byId.klass(id);
   if (!k) return null;
-  return { slots: SCHEDULE.filter((s) => s.classId === id), name: `Расписание ${k.name}` };
+  return { slots: allSlots.filter((s) => s.classId === id), name: `Расписание ${k.name}` };
 }

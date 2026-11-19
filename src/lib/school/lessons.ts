@@ -19,10 +19,16 @@ export function lessonFromSlot(slot: ScheduleSlot, date: string): Lesson {
   };
 }
 
-export function lessonsOnDate(date: string, filter?: (s: ScheduleSlot) => boolean): Lesson[] {
+export function lessonsOnDate(
+  date: string,
+  filter?: (s: ScheduleSlot) => boolean,
+  customSlots?: ScheduleSlot[],
+): Lesson[] {
   if (!isSchoolDay(date)) return [];
   const wd = weekdayOf(date);
-  return SCHEDULE.filter((s) => s.weekday === wd && (!filter || filter(s)))
+  const slots = customSlots ?? SCHEDULE;
+  return slots
+    .filter((s) => s.weekday === wd && (!filter || filter(s)))
     .sort((a, b) => a.period - b.period)
     .map((s) => lessonFromSlot(s, date));
 }
@@ -31,12 +37,11 @@ export function lessonsBetween(
   from: string,
   to: string,
   filter?: (s: ScheduleSlot) => boolean,
+  customSlots?: ScheduleSlot[],
 ): Lesson[] {
-  return daysBetween(from, to).flatMap((d) => lessonsOnDate(d, filter));
+  return daysBetween(from, to).flatMap((d) => lessonsOnDate(d, filter, customSlots));
 }
 
-let allCache: Lesson[] | null = null;
-export function allTermLessons(): Lesson[] {
-  if (!allCache) allCache = lessonsBetween(TERM.start, TERM.end);
-  return allCache;
+export function allTermLessons(customSlots?: ScheduleSlot[]): Lesson[] {
+  return lessonsBetween(TERM.start, TERM.end, undefined, customSlots);
 }

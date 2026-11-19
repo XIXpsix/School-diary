@@ -4,8 +4,8 @@ import { recordKey, seededStatus } from "./attendance";
 import { addDays, toIso } from "./dates";
 import { lessonsOnDate } from "./lessons";
 import type { Actor } from "./permissions";
-import { TERM } from "./seed";
-import type { AttendanceStatus, ExcuseRequest, Lesson } from "./types";
+import { SCHEDULE, TERM } from "./seed";
+import type { AttendanceStatus, CustomUser, ExcuseRequest, Lesson, ScheduleSlot } from "./types";
 
 function computeToday(): string {
   const real = toIso(new Date());
@@ -21,6 +21,8 @@ export interface SchoolState {
   overrides: Record<string, AttendanceStatus>;
   requests: ExcuseRequest[];
   actor: Actor;
+  schedule: ScheduleSlot[];
+  customUsers: CustomUser[];
 }
 
 const STORAGE_KEY = "attendance-journal-v1";
@@ -48,11 +50,69 @@ function demoRequest(): ExcuseRequest[] {
   return [];
 }
 
+function initialUsers(): CustomUser[] {
+  return [
+    {
+      id: "u-admin",
+      fullName: "Белова Наталья Ивановна",
+      email: "admin@gimnaziya16.school",
+      role: "admin",
+      inviteCode: "ADM-BEL-26",
+      isRegistered: true,
+      createdAt: "2026-09-01",
+    },
+    {
+      id: "u-ivanova",
+      fullName: "Иванова Мария Петровна",
+      email: "m.ivanova@gimnaziya16.school",
+      role: "teacher",
+      inviteCode: "T-IVAN-26",
+      isRegistered: true,
+      classId: "7b",
+      subjectIds: ["math"],
+      createdAt: "2026-09-01",
+    },
+    {
+      id: "u-smirnov",
+      fullName: "Смирнов Алексей Игоревич",
+      email: "a.smirnov@gimnaziya16.school",
+      role: "classTeacher",
+      inviteCode: "CT-SMIR-26",
+      isRegistered: true,
+      classId: "9v",
+      subjectIds: ["rus", "lit"],
+      createdAt: "2026-09-01",
+    },
+    {
+      id: "u-parent-morozov",
+      fullName: "Морозова Елена (мама Даниила)",
+      email: "morozova.parent@mail.ru",
+      role: "parent",
+      inviteCode: "P-MOROZ-26",
+      isRegistered: true,
+      studentId: "7b-s1",
+      createdAt: "2026-09-01",
+    },
+    {
+      id: "u-student-morozov",
+      fullName: "Морозов Даниил (7 «Б»)",
+      email: "d.morozov@school16.ru",
+      role: "student",
+      inviteCode: "S-MOROZ-26",
+      isRegistered: true,
+      classId: "7b",
+      createdAt: "2026-09-01",
+    },
+  ];
+}
+
 function initialState(): SchoolState {
   return {
     overrides: {},
     requests: demoRequest(),
     actor: { role: "teacher", personId: "t-ivanova" },
+    schedule: [...SCHEDULE],
+    customUsers: initialUsers(),
   };
 }
 
@@ -63,7 +123,19 @@ const listeners = new Set<() => void>();
 if (typeof window !== "undefined") {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw) state = { ...SERVER_STATE, ...(JSON.parse(raw) as Partial<SchoolState>) };
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<SchoolState>;
+      state = {
+        ...SERVER_STATE,
+        ...parsed,
+        schedule:
+          Array.isArray(parsed.schedule) && parsed.schedule.length ? parsed.schedule : [...SCHEDULE],
+        customUsers:
+          Array.isArray(parsed.customUsers) && parsed.customUsers.length
+            ? parsed.customUsers
+            : initialUsers(),
+      };
+    }
   } catch {
     state = SERVER_STATE;
   }
@@ -147,6 +219,105 @@ export const actions = {
       };
     });
   },
+  moveScheduleSlot(slotId: string, targetWeekday: number, targetPeriod: number) {
+    setState((s) => {
+      const current = s.schedule.find((x) => x.id === slotId);
+      if (!current) return s;
+      const occupant = s.schedule.find(
+        (x) =>
+          x.classId === current.classId &&
+          x.weekday === targetWeekday &&
+          x.period === targetPeriod &&
+          x.id !== slotId,
+      );
+      return {
+        ...s,
+        schedule: s.schedule.map((item) => {
+          if (item.id === slotId) {
+            return { ...item, weekday: targetWeekday, period: targetPeriod };
+          }
+          if (occupant && item.id === occupant.id) {
+            return { ...item, weekday: current.weekday, period: current.period };
+          }
+          return item;
+        }),
+      };
+    });
+  },
+  deleteScheduleSlot(slotId: string) {
+    setState((s) => ({
+      ...s,
+      schedule: s.schedule.filter((x) => x.id !== slotId),
+    }));
+  },
+  addScheduleSlot(slot: Omit<ScheduleSlot, "id">) {
+    setState((s) => {
+      const id = `${slot.classId}-${slot.weekday}-${slot.period}-${Date.now()}`;
+      const filtered = s.schedule.filter(
+        (x) =>
+          !(x.classId === slot.classId && x.weekday === slot.weekday && x.period === slot.period),
+      );
+      return {
+        ...s,
+        schedule: [...filtered, { ...slot, id }],
+      };
+    });
+  },
+  resetSchedule() {
+    setState((s) => ({
+      ...s,
+      schedule: [...SCHEDULE],
+    }));
+  },
+  createUser(
+    user: Omit<CustomUser, "id" | "inviteCode" | "isRegistered" | "createdAt">,
+  ): CustomUser {
+    const randomCode = `INV-${Math.floor(1000 + Math.random() * 9000)}`;
+    const newUser: CustomUser = {
+      ...user,
+      id: `usr-${Date.now()}`,
+      inviteCode: randomCode,
+      isRegistered: false,
+      createdAt: TODAY,
+    };
+    setState((s) => ({
+      ...s,
+      customUsers: [newUser, ...s.customUsers],
+    }));
+    return newUser;
+  },
+  registerWithCode(email: string, inviteCode: string): boolean {
+    let success = false;
+    setState((s) => {
+      const match = s.customUsers.find(
+        (u) =>
+          u.email.toLowerCase() === email.trim().toLowerCase() &&
+          u.inviteCode.trim().toUpperCase() === inviteCode.trim().toUpperCase(),
+      );
+      if (!match) return s;
+      success = true;
+      return {
+        ...s,
+        customUsers: s.customUsers.map((u) => (u.id === match.id ? { ...u, isRegistered: true } : u)),
+        actor: {
+          role: match.role,
+          personId:
+            match.role === "teacher" || match.role === "classTeacher"
+              ? "t-ivanova"
+              : match.role === "admin"
+                ? "admin"
+                : "7b-s1",
+        },
+      };
+    });
+    return success;
+  },
+  deleteCustomUser(id: string) {
+    setState((s) => ({
+      ...s,
+      customUsers: s.customUsers.filter((u) => u.id !== id),
+    }));
+  },
   resetDemo() {
     setState(() => initialState());
   },
@@ -173,6 +344,12 @@ export const actions = {
         requests: Array.isArray(parsed.requests) ? parsed.requests : prev.requests,
         actor:
           parsed.actor && typeof parsed.actor === "object" ? (parsed.actor as Actor) : prev.actor,
+        schedule:
+          Array.isArray(parsed.schedule) && parsed.schedule.length ? parsed.schedule : prev.schedule,
+        customUsers:
+          Array.isArray(parsed.customUsers) && parsed.customUsers.length
+            ? parsed.customUsers
+            : prev.customUsers,
       }));
       return true;
     } catch {

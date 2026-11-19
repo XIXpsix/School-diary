@@ -24,6 +24,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { UserManagementDialog } from "@/components/school/user-management-dialog";
 import { ROLE_META } from "@/lib/school/permissions";
 import { ADMIN, SCHOOL_NAME, STUDENTS, TEACHERS, byId } from "@/lib/school/seed";
 import { actions, useSchoolState } from "@/lib/school/store";
@@ -32,20 +33,12 @@ import { cn } from "@/lib/utils";
 
 const NAV = [
   {
-    title: "Журнал",
+    title: "Разделы журнала",
     items: [
       { to: "/", label: "Кабинет", icon: LayoutDashboard },
       { to: "/journal", label: "Электронный журнал", icon: BookOpenCheck },
       { to: "/analytics", label: "Ведомости и аналитика", icon: ChartColumnBig },
       { to: "/schedule", label: "Расписание и календарь", icon: CalendarDays },
-    ],
-  },
-  {
-    title: "Проектная документация",
-    items: [
-      { to: "/srs", label: "Спецификация (SRS)", icon: FileText },
-      { to: "/use-cases", label: "Модель прецедентов", icon: Network },
-      { to: "/csharp", label: "C# Архитектура и код", icon: Code2 },
     ],
   },
 ] as const;
@@ -276,7 +269,12 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Sidebar onNavigate={() => setOpen(false)} />
             </SheetContent>
           </Sheet>
-          <RoleSwitcher />
+          <div className="flex flex-1 flex-wrap items-center justify-between gap-3">
+            <RoleSwitcher />
+            <div className="flex items-center gap-2">
+              <UserManagementDialog />
+            </div>
+          </div>
         </header>
         <main className="flex-1 px-4 py-6 md:px-8 md:py-8">{children}</main>
       </div>
