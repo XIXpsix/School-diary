@@ -10,33 +10,80 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AnalyticsRouteImport } from './routes/analytics'
+import { Route as JournalRouteImport } from './routes/journal'
+import { Route as ScheduleRouteImport } from './routes/schedule'
+import { Route as ApiPublicCalendarIdRouteImport } from './routes/api/public/calendar.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AnalyticsRoute = AnalyticsRouteImport.update({
+  id: '/analytics',
+  path: '/analytics',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JournalRoute = JournalRouteImport.update({
+  id: '/journal',
+  path: '/journal',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ScheduleRoute = ScheduleRouteImport.update({
+  id: '/schedule',
+  path: '/schedule',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicCalendarIdRoute = ApiPublicCalendarIdRouteImport.update({
+  id: '/api/public/calendar/$id',
+  path: '/api/public/calendar/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/analytics': typeof AnalyticsRoute
+  '/journal': typeof JournalRoute
+  '/schedule': typeof ScheduleRoute
+  '/api/public/calendar/$id': typeof ApiPublicCalendarIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/analytics': typeof AnalyticsRoute
+  '/journal': typeof JournalRoute
+  '/schedule': typeof ScheduleRoute
+  '/api/public/calendar/$id': typeof ApiPublicCalendarIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/analytics': typeof AnalyticsRoute
+  '/journal': typeof JournalRoute
+  '/schedule': typeof ScheduleRoute
+  '/api/public/calendar/$id': typeof ApiPublicCalendarIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    '/' | '/analytics' | '/journal' | '/schedule' | '/api/public/calendar/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/analytics' | '/journal' | '/schedule' | '/api/public/calendar/$id'
+  id:
+    | '__root__'
+    | '/'
+    | '/analytics'
+    | '/journal'
+    | '/schedule'
+    | '/api/public/calendar/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AnalyticsRoute: typeof AnalyticsRoute
+  JournalRoute: typeof JournalRoute
+  ScheduleRoute: typeof ScheduleRoute
+  ApiPublicCalendarIdRoute: typeof ApiPublicCalendarIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +95,43 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/analytics': {
+      id: '/analytics'
+      path: '/analytics'
+      fullPath: '/analytics'
+      preLoaderRoute: typeof AnalyticsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/journal': {
+      id: '/journal'
+      path: '/journal'
+      fullPath: '/journal'
+      preLoaderRoute: typeof JournalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/schedule': {
+      id: '/schedule'
+      path: '/schedule'
+      fullPath: '/schedule'
+      preLoaderRoute: typeof ScheduleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/calendar/$id': {
+      id: '/api/public/calendar/$id'
+      path: '/api/public/calendar/$id'
+      fullPath: '/api/public/calendar/$id'
+      preLoaderRoute: typeof ApiPublicCalendarIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AnalyticsRoute: AnalyticsRoute,
+  JournalRoute: JournalRoute,
+  ScheduleRoute: ScheduleRoute,
+  ApiPublicCalendarIdRoute: ApiPublicCalendarIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
