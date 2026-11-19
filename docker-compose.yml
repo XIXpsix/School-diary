@@ -1,0 +1,30 @@
+services:
+  # Единая СУБД PostgreSQL 16
+  postgres:
+    image: postgres:16-alpine
+    container_name: school_attendance_postgres
+    environment:
+      POSTGRES_DB: school_attendance
+      POSTGRES_USER: school
+      POSTGRES_PASSWORD: school_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./csharp/src/SchoolAttendance.Infrastructure/Data/init.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+    restart: unless-stopped
+
+  # Удобный веб-интерфейс для просмотра и изменения данных БД в браузере (http://localhost:8080)
+  pgweb:
+    image: sosedoff/pgweb:latest
+    container_name: school_attendance_pgweb
+    environment:
+      DATABASE_URL: postgres://school:school_password@postgres:5432/school_attendance?sslmode=disable
+    ports:
+      - "8080:8080"
+    depends_on:
+      - postgres
+    restart: unless-stopped
+
+volumes:
+  postgres_data:

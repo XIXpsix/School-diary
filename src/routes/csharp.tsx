@@ -654,6 +654,96 @@ public static class DbSeeder
     }
 }`,
   },
+  {
+    id: "infra-init-sql",
+    name: "init.sql (PostgreSQL)",
+    layer: "Infrastructure",
+    path: "csharp/src/SchoolAttendance.Infrastructure/Data/init.sql",
+    description:
+      "DDL-схема для единой PostgreSQL: таблицы, внешние ключи, уникальные индексы и сид-данные.",
+    code: `-- Схема базы данных «Школьный журнал посещаемости» (PostgreSQL 16)
+CREATE TABLE IF NOT EXISTS "Classes" (
+    "Id" UUID PRIMARY KEY,
+    "Grade" INTEGER NOT NULL CHECK ("Grade" >= 1 AND "Grade" <= 11),
+    "Letter" VARCHAR(2) NOT NULL,
+    "HomeroomTeacherId" UUID NOT NULL,
+    CONSTRAINT "UQ_Classes_Grade_Letter" UNIQUE ("Grade", "Letter")
+);
+
+CREATE TABLE IF NOT EXISTS "Students" (
+    "Id" UUID PRIMARY KEY,
+    "LastName" VARCHAR(100) NOT NULL,
+    "FirstName" VARCHAR(100) NOT NULL,
+    "MiddleName" VARCHAR(100),
+    "SchoolClassId" UUID NOT NULL REFERENCES "Classes"("Id") ON DELETE CASCADE,
+    "ParentUserId" UUID
+);
+
+CREATE TABLE IF NOT EXISTS "Subjects" (
+    "Id" UUID PRIMARY KEY,
+    "Name" VARCHAR(100) NOT NULL,
+    "ShortName" VARCHAR(10) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS "Lessons" (
+    "Id" UUID PRIMARY KEY,
+    "SchoolClassId" UUID NOT NULL REFERENCES "Classes"("Id") ON DELETE CASCADE,
+    "SubjectId" UUID NOT NULL REFERENCES "Subjects"("Id") ON DELETE CASCADE,
+    "TeacherId" UUID NOT NULL,
+    "Date" DATE NOT NULL,
+    "Period" INTEGER NOT NULL CHECK ("Period" >= 1 AND "Period" <= 8),
+    "StartsAt" TIME NOT NULL,
+    "EndsAt" TIME NOT NULL,
+    "Room" VARCHAR(20) NOT NULL,
+    CONSTRAINT "UQ_Lessons_Class_Date_Period" UNIQUE ("SchoolClassId", "Date", "Period")
+);
+
+CREATE TABLE IF NOT EXISTS "AttendanceRecords" (
+    "Id" UUID PRIMARY KEY,
+    "LessonId" UUID NOT NULL REFERENCES "Lessons"("Id") ON DELETE CASCADE,
+    "StudentId" UUID NOT NULL REFERENCES "Students"("Id") ON DELETE CASCADE,
+    "Status" VARCHAR(16) NOT NULL CHECK ("Status" IN ('Present', 'Absent', 'Excused', 'Late')),
+    "Comment" VARCHAR(200),
+    "MarkedByUserId" UUID NOT NULL,
+    "MarkedAtUtc" TIMESTAMPTZ NOT NULL,
+    CONSTRAINT "UQ_Attendance_Lesson_Student" UNIQUE ("LessonId", "StudentId")
+);`,
+  },
+  {
+    id: "infra-docker",
+    name: "docker-compose.yml",
+    layer: "Infrastructure",
+    path: "docker-compose.yml",
+    description: "Развёртывание единой PostgreSQL 16 + Web-интерфейса pgweb на порту 8080.",
+    code: `services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: school_attendance_postgres
+    environment:
+      POSTGRES_DB: school_attendance
+      POSTGRES_USER: school
+      POSTGRES_PASSWORD: school_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./csharp/src/SchoolAttendance.Infrastructure/Data/init.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+    restart: unless-stopped
+
+  pgweb:
+    image: sosedoff/pgweb:latest
+    container_name: school_attendance_pgweb
+    environment:
+      DATABASE_URL: postgres://school:school_password@postgres:5432/school_attendance?sslmode=disable
+    ports:
+      - "8080:8080"
+    depends_on:
+      - postgres
+    restart: unless-stopped
+
+volumes:
+  postgres_data:`,
+  },
 
   // --- API ---
   {

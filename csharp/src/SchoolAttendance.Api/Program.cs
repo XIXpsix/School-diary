@@ -9,9 +9,12 @@ using SchoolAttendance.Infrastructure.Repositories;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Выбор провайдера БД: Sqlite (локальный файл school_attendance.db) или PostgreSQL
-var provider = builder.Configuration.GetValue<string>("DatabaseProvider") ?? "Sqlite";
-var connectionString = builder.Configuration.GetConnectionString("School") ?? "Data Source=school_attendance.db";
+// Выбор провайдера БД: PostgreSql (единая СУБД) или Sqlite (локальный файл .db)
+var provider = builder.Configuration.GetValue<string>("DatabaseProvider") ?? "PostgreSql";
+var connectionString = builder.Configuration.GetConnectionString("School")
+    ?? (provider.Equals("Sqlite", StringComparison.OrdinalIgnoreCase)
+        ? "Data Source=school_attendance.db"
+        : "Host=localhost;Port=5432;Database=school_attendance;Username=school;Password=school_password");
 
 builder.Services.AddDbContext<SchoolDbContext>(o =>
 {
@@ -41,12 +44,21 @@ builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
 
-// Автоматическое создание БД и посев демо-данных при первом запуске
+// Инициализация БД и посев демо-данных
 using (var scope = app.Services.CreateScope())
 {
+    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
     var db = scope.ServiceProvider.GetRequiredService<SchoolDbContext>();
-    db.Database.EnsureCreated();
-    DbSeeder.SeedIfEmpty(db);
+    try
+    {
+        db.Database.EnsureCreated();
+        DbSeeder.SeedIfEmpty(db);
+        logger.LogInformation("База данных ({Provider}) успешно инициализирована.", provider);
+    }
+    catch (Exception ex)
+    {
+        logger.LogWarning(ex, "Не удалось подключиться к базе данных {Provider}. Запустите PostgreSQL командой: docker compose up -d", provider);
+    }
 }
 
 // Доменные исключения → HTTP-коды
