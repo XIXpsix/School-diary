@@ -19,9 +19,9 @@ services:
     image: sosedoff/pgweb:latest
     container_name: school_attendance_pgweb
     environment:
-      DATABASE_URL: postgres://school:school_password@postgres:5432/school_attendance?sslmode=disable
+      PGWEB_DATABASE_URL: postgres://school:school_password@postgres:5432/school_attendance?sslmode=disable
     ports:
-      - "8080:8080"
+      - "8080:8081"
     depends_on:
       - postgres
     restart: unless-stopped
