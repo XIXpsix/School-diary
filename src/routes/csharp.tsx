@@ -605,6 +605,55 @@ public class AttendanceRepository(SchoolDbContext db) : IAttendanceRepository
     public Task SaveChangesAsync(CancellationToken ct = default) => db.SaveChangesAsync(ct);
 }`,
   },
+  {
+    id: "infra-seeder",
+    name: "DbSeeder.cs",
+    layer: "Infrastructure",
+    path: "csharp/src/SchoolAttendance.Infrastructure/Data/DbSeeder.cs",
+    description:
+      "Автоматический посев (Seed) начальных классов, предметов, учеников и уроков при создании SQLite БД.",
+    code: `using SchoolAttendance.Domain.Entities;
+using SchoolAttendance.Domain.Enums;
+
+namespace SchoolAttendance.Infrastructure.Data;
+
+/// <summary>Автопосев базы данных при первом старте (для работы с SQLite в 1 клик).</summary>
+public static class DbSeeder
+{
+    public static void SeedIfEmpty(SchoolDbContext db)
+    {
+        if (db.Classes.Any()) return;
+
+        var teacherId = Guid.NewGuid();
+
+        var math = new Subject("Математика", "Мат");
+        var rus = new Subject("Русский язык", "Рус");
+        var phys = new Subject("Физика", "Физ");
+        db.Subjects.AddRange(math, rus, phys);
+
+        var class7B = new SchoolClass(7, "Б", teacherId);
+        db.Classes.Add(class7B);
+
+        var s1 = new Student("Морозов", "Даниил");
+        var s2 = new Student("Новикова", "Анна");
+        var s3 = new Student("Павлов", "Кирилл");
+        class7B.Enroll(s1);
+        class7B.Enroll(s2);
+        class7B.Enroll(s3);
+        db.Students.AddRange(s1, s2, s3);
+
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var l1 = new Lesson(class7B.Id, math.Id, teacherId, today, 1, new TimeOnly(8, 30), new TimeOnly(9, 15), "204");
+        db.Lessons.Add(l1);
+
+        db.AttendanceRecords.Add(new AttendanceRecord(l1.Id, s1.Id, AttendanceStatus.Present, teacherId, DateTime.UtcNow));
+        db.AttendanceRecords.Add(new AttendanceRecord(l1.Id, s2.Id, AttendanceStatus.Late, teacherId, DateTime.UtcNow));
+        db.AttendanceRecords.Add(new AttendanceRecord(l1.Id, s3.Id, AttendanceStatus.Absent, teacherId, DateTime.UtcNow));
+
+        db.SaveChanges();
+    }
+}`,
+  },
 
   // --- API ---
   {
@@ -705,12 +754,33 @@ public sealed class CalendarController(SchoolDbContext db) : ControllerBase
 }`,
   },
   {
+    id: "api-appsettings",
+    name: "appsettings.json",
+    layer: "Api",
+    path: "csharp/src/SchoolAttendance.Api/appsettings.json",
+    description: "Конфигурация провайдеров БД: SQLite (файл .db) по умолчанию или PostgreSQL.",
+    code: `{
+  "DatabaseProvider": "Sqlite",
+  "ConnectionStrings": {
+    "School": "Data Source=school_attendance.db",
+    "PostgreSql": "Host=localhost;Database=school_attendance;Username=school;Password=change-me"
+  },
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning"
+    }
+  },
+  "AllowedHosts": "*"
+}`,
+  },
+  {
     id: "api-program",
     name: "Program.cs",
     layer: "Api",
     path: "csharp/src/SchoolAttendance.Api/Program.cs",
     description:
-      "Точка входа ASP.NET Core: регистрация зависимостей (DI), JWT, Swagger и обработка ошибок.",
+      "Точка входа ASP.NET Core: поддержка SQLite и PostgreSQL, EnsureCreated, Seeder, DI и middleware.",
     code: `using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.EntityFrameworkCore;
@@ -722,8 +792,17 @@ using SchoolAttendance.Infrastructure.Repositories;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Выбор провайдера БД: Sqlite (локальный файл school_attendance.db) или PostgreSQL
+var provider = builder.Configuration.GetValue<string>("DatabaseProvider") ?? "Sqlite";
+var connectionString = builder.Configuration.GetConnectionString("School") ?? "Data Source=school_attendance.db";
+
 builder.Services.AddDbContext<SchoolDbContext>(o =>
-    o.UseNpgsql(builder.Configuration.GetConnectionString("School")));
+{
+    if (provider.Equals("Sqlite", StringComparison.OrdinalIgnoreCase))
+        o.UseSqlite(connectionString);
+    else
+        o.UseNpgsql(connectionString);
+});
 
 builder.Services.AddScoped<IAttendanceRepository, AttendanceRepository>();
 builder.Services.AddScoped<ILessonRepository, LessonRepository>();
@@ -740,6 +819,14 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
+
+// Автоматическое создание БД и посев демо-данных при первом запуске
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<SchoolDbContext>();
+    db.Database.EnsureCreated();
+    DbSeeder.SeedIfEmpty(db);
+}
 
 app.UseExceptionHandler(handler => handler.Run(async ctx =>
 {
@@ -959,10 +1046,56 @@ function CSharpPage() {
             </CardTitle>
           </CardHeader>
           <CardContent className="text-xs text-muted-foreground">
-            C# 12, PostgreSQL (Npgsql), Fluent API, iCalendar RFC 5545, xUnit + FluentAssertions.
+            C# 12, SQLite (.db файл) + PostgreSQL, Fluent API, iCalendar RFC 5545, xUnit +
+            FluentAssertions.
           </CardContent>
         </Card>
       </div>
+
+      {/* АРХИТЕКТУРА ХРАНЕНИЯ ДАННЫХ */}
+      <Card className="mb-6 border-primary/20 bg-primary/5">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-base flex items-center gap-2 text-primary">
+            <Database className="size-4" /> Архитектура хранения данных: как устроено у нас и как
+            лучше
+          </CardTitle>
+          <CardDescription className="text-xs">
+            Разделение ответственности между клиентским SPA и серверным API на C#
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3 text-xs leading-relaxed text-foreground/90">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="rounded-lg border bg-card p-3 space-y-1.5">
+              <div className="font-semibold text-foreground flex items-center gap-1.5">
+                <Boxes className="size-3.5 text-primary" /> Клиентская часть (React Web SPA)
+              </div>
+              <p className="text-muted-foreground">
+                <strong>Где сохраняется:</strong> в браузере в <code>window.localStorage</code>{" "}
+                (ключ <code>attendance-journal-v1</code>).
+              </p>
+              <p className="text-muted-foreground">
+                <strong>Плюсы:</strong> мгновенная работа без обязательного подключения к серверу,
+                работает в демо-режиме и предпросмотре. Доступен экспорт/импорт всей БД в JSON-файл.
+              </p>
+            </div>
+
+            <div className="rounded-lg border bg-card p-3 space-y-1.5">
+              <div className="font-semibold text-foreground flex items-center gap-1.5">
+                <Database className="size-3.5 text-emerald-600" /> Серверная часть C# (ASP.NET Core)
+              </div>
+              <p className="text-muted-foreground">
+                <strong>Где сохраняется:</strong> в <strong>SQLite одним файлом</strong> (
+                <code>school_attendance.db</code>) по умолчанию или в <strong>PostgreSQL</strong>.
+              </p>
+              <p className="text-muted-foreground">
+                <strong>Как лучше:</strong> для локального запуска преподавателем —{" "}
+                <strong>SQLite в один файл</strong> (не нужно ставить СУБД, БД создаётся сама при
+                запуске). Для школы на 1000+ учеников — <strong>PostgreSQL</strong>.
+              </p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* СЛОИ АРХИТЕКТУРЫ (КАРТОЧКИ) */}
       <div className="mb-6">

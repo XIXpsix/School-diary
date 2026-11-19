@@ -4,13 +4,16 @@ import {
   CalendarDays,
   ChartColumnBig,
   Code2,
+  Download,
   FileText,
   LayoutDashboard,
   Menu,
   Network,
   RotateCcw,
+  Upload,
 } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -134,20 +137,73 @@ function Brand() {
   );
 }
 
-function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
+function Sidebar({ onNavigate }: { onNavigate?: (() => void) | undefined }) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const text = event.target?.result;
+      if (typeof text === "string") {
+        const success = actions.importBackup(text);
+        if (success) {
+          toast.success("Данные успешно импортированы из резервной копии");
+        } else {
+          toast.error("Ошибка при чтении файла резервной копии");
+        }
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = "";
+  }
+
   return (
     <div className="flex h-full flex-col gap-8 bg-sidebar px-3 py-6 text-sidebar-foreground">
       <Brand />
       <NavLinks onNavigate={onNavigate} />
-      <div className="mt-auto space-y-3 px-3 text-xs text-sidebar-foreground/55">
-        <button
-          type="button"
-          onClick={() => actions.resetDemo()}
-          className="inline-flex items-center gap-1.5 hover:text-sidebar-foreground"
-        >
-          <RotateCcw className="size-3.5" /> Сбросить демо-данные
-        </button>
-        <p>Вариант 16 · Лебедев Д. С.</p>
+      <div className="mt-auto space-y-2.5 px-3 text-xs text-sidebar-foreground/55">
+        <input
+          type="file"
+          ref={fileInputRef}
+          onChange={handleFileChange}
+          accept="application/json"
+          className="hidden"
+          aria-hidden="true"
+        />
+        <div className="flex flex-col gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              actions.downloadBackup();
+              toast.success("Резервная копия скачана (JSON)");
+            }}
+            className="inline-flex items-center gap-1.5 hover:text-sidebar-foreground transition"
+            title="Выгрузить данные в файл JSON"
+          >
+            <Download className="size-3.5" /> Экспорт БД (JSON)
+          </button>
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="inline-flex items-center gap-1.5 hover:text-sidebar-foreground transition"
+            title="Загрузить ранее выгруженный файл резервной копии"
+          >
+            <Upload className="size-3.5" /> Импорт БД (JSON)
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              actions.resetDemo();
+              toast.info("Демо-данные сброшены к начальным");
+            }}
+            className="inline-flex items-center gap-1.5 hover:text-sidebar-foreground transition"
+          >
+            <RotateCcw className="size-3.5" /> Сбросить демо-данные
+          </button>
+        </div>
+        <p className="border-t border-sidebar-border/40 pt-2">Вариант 16 · Лебедев Д. С.</p>
       </div>
     </div>
   );

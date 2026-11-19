@@ -9,8 +9,21 @@ using SchoolAttendance.Infrastructure.Repositories;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Выбор провайдера БД: Sqlite (локальный файл school_attendance.db) или PostgreSQL
+var provider = builder.Configuration.GetValue<string>("DatabaseProvider") ?? "Sqlite";
+var connectionString = builder.Configuration.GetConnectionString("School") ?? "Data Source=school_attendance.db";
+
 builder.Services.AddDbContext<SchoolDbContext>(o =>
-    o.UseNpgsql(builder.Configuration.GetConnectionString("School")));
+{
+    if (provider.Equals("Sqlite", StringComparison.OrdinalIgnoreCase))
+    {
+        o.UseSqlite(connectionString);
+    }
+    else
+    {
+        o.UseNpgsql(connectionString);
+    }
+});
 
 builder.Services.AddScoped<IAttendanceRepository, AttendanceRepository>();
 builder.Services.AddScoped<ILessonRepository, LessonRepository>();
@@ -27,6 +40,14 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
+
+// Автоматическое создание БД и посев демо-данных при первом запуске
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<SchoolDbContext>();
+    db.Database.EnsureCreated();
+    DbSeeder.SeedIfEmpty(db);
+}
 
 // Доменные исключения → HTTP-коды
 app.UseExceptionHandler(handler => handler.Run(async ctx =>

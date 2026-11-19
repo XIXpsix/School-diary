@@ -150,4 +150,33 @@ export const actions = {
   resetDemo() {
     setState(() => initialState());
   },
+  downloadBackup() {
+    const data = JSON.stringify(state, null, 2);
+    const blob = new Blob([data], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `school-journal-backup-${TODAY}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  },
+  importBackup(jsonString: string): boolean {
+    try {
+      const parsed = JSON.parse(jsonString) as Partial<SchoolState>;
+      if (!parsed || typeof parsed !== "object") return false;
+      setState((prev) => ({
+        ...prev,
+        overrides:
+          parsed.overrides && typeof parsed.overrides === "object"
+            ? (parsed.overrides as Record<string, AttendanceStatus>)
+            : prev.overrides,
+        requests: Array.isArray(parsed.requests) ? parsed.requests : prev.requests,
+        actor:
+          parsed.actor && typeof parsed.actor === "object" ? (parsed.actor as Actor) : prev.actor,
+      }));
+      return true;
+    } catch {
+      return false;
+    }
+  },
 };
